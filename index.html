@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Carte interactive du 5e arrondissement de Paris : fontaines à boire, lieux frais, espaces verts, plaques commémoratives, avec un outil pour tracer des parcours.">
+<style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Fraîcheur et mémoire du 5e</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Public+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#F5F1E8;--surface:#FFFDF8;--paper:#E9E3D5;--fg:#2E4650;--head:#12303B;--muted:#5A6E76;--line:#DDD5C2;--teal:#17687A;--tealsoft:rgba(23,104,122,.14);--ochre:#A5611A;--green:#CFDDB8;--greenline:#9DB57F;--water:#9CC9D4;--route:#C0392B;--map:#EFEADB}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12303B;--surface:#1C4552;--paper:#16394A;--fg:#E4EEF0;--head:#F5F1E8;--muted:#9FBAC1;--line:#2B5766;--teal:#8FD0DC;--tealsoft:rgba(143,208,220,.16);--ochre:#E3A857;--green:#2E5A4A;--greenline:#4E8068;--water:#2E6A7C;--route:#FF8A78;--map:#0F2832;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12303B;--surface:#1C4552;--paper:#16394A;--fg:#E4EEF0;--head:#F5F1E8;--muted:#9FBAC1;--line:#2B5766;--teal:#8FD0DC;--tealsoft:rgba(143,208,220,.16);--ochre:#E3A857;--green:#2E5A4A;--greenline:#4E8068;--water:#2E6A7C;--route:#FF8A78;--map:#0F2832;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:'Public Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+header{max-width:1400px;margin:0 auto 14px}
+.kick{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+h1{font-family:'EB Garamond',Georgia,serif;font-weight:500;font-size:clamp(28px,5vw,44px);line-height:1.1;margin:4px 0 6px;color:var(--head);text-wrap:balance}
+header p{margin:0;max-width:70ch;color:var(--muted)}
+.wrap{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media(max-width:960px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:relative;background:var(--map);border:1px solid var(--line);border-radius:14px;overflow:hidden;height:min(76vh,780px);min-height:420px}
+@media(max-width:960px){.mapbox{height:62vh}}
+svg#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none}
+svg#map.drag{cursor:grabbing}svg#map.route{cursor:crosshair}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button,.btn{font:inherit;color:var(--head);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.zoom button{width:36px;height:36px;padding:0;font-size:20px;line-height:1}
+.btn:hover,.zoom button:hover{border-color:var(--teal)}
+.btn.on{background:var(--teal);color:var(--bg);border-color:var(--teal)}
+.btn.sm{padding:4px 8px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:default}
+.stats{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;color:var(--muted)}
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.card h2{font-family:'EB Garamond',Georgia,serif;font-size:22px;font-weight:600;margin:0 0 8px;color:var(--head)}
+.lay{display:flex;flex-direction:column;gap:6px}
+.lay label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.lay .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.sw{width:16px;height:16px;flex:none;display:inline-block}
+.sw.f{border-radius:50%;background:var(--teal)}.sw.fx{border-radius:50%;border:2px solid var(--teal)}
+.sw.p{background:var(--ochre);transform:rotate(45deg) scale(.75)}
+.sw.e{border:2px solid var(--teal);border-radius:4px}
+.sw.g{background:var(--green);border:1px solid var(--greenline);border-radius:3px}
+.sw.r{height:3px;background:var(--muted);align-self:center}.sw.b{background:var(--paper);border:1px solid var(--muted)}
+.sw.c{border:2px dashed var(--teal);border-radius:50%;background:var(--tealsoft)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=search],select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0;max-width:100%}
+input[type=search]{flex:1 1 140px}
+.det h3{margin:0 0 2px;font-size:16px;color:var(--head)}
+.det .m{color:var(--muted);font-size:13px;margin:0 0 6px}
+.det blockquote{margin:6px 0;padding-left:10px;border-left:3px solid var(--ochre);font-family:'EB Garamond',Georgia,serif;font-size:17px;line-height:1.35}
+.tag{display:inline-block;font-size:12px;background:var(--paper);border-radius:99px;padding:1px 8px;margin:0 4px 4px 0;color:var(--muted)}
+ol.stops{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+ol.stops li{display:flex;gap:6px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;min-width:0}
+ol.stops .i{width:22px;height:22px;flex:none;border-radius:50%;background:var(--route);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center}
+ol.stops .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+ol.stops button{font:inherit;background:none;border:0;color:var(--muted);cursor:pointer;padding:2px 5px;font-size:15px}
+.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+.kpi[hidden]{display:none}
+.kpi div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-family:'EB Garamond',Georgia,serif;font-size:24px;color:var(--head);font-weight:600}
+.kpi span{font-size:12px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted)}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.lbl{font-size:11px;fill:var(--muted);paint-order:stroke;stroke:var(--map);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.seine{font-family:'EB Garamond',Georgia,serif;font-style:italic;fill:var(--teal);opacity:.85;pointer-events:none}
+.mk{cursor:pointer}
+</style>
+</head>
+<body>
+
+
+<header>
+  <div class="kick">Histoires au fil de l’eau · 5e arrondissement</div>
+  <h1>Fraîcheur et mémoire du 5e</h1>
+  <p>Fontaines à boire, lieux frais, espaces verts et plaques commémoratives sur une seule carte. Tracez un parcours : on vous indique la distance et ce que vous croisez en chemin.</p>
+</header>
+
+<div class="wrap">
+  <div class="mapbox">
+    <svg id="map" role="img" aria-label="Carte du 5e arrondissement de Paris avec fontaines, plaques commémoratives et lieux frais"></svg>
+    <div class="zoom"><button id="zin" aria-label="Zoom avant">+</button><button id="zout" aria-label="Zoom arrière">−</button><button id="zhome" aria-label="Recentrer" style="font-size:14px">⌂</button></div>
+    <div class="stats" id="scale"></div>
+  </div>
+
+  <div class="panel">
+    <div class="card">
+      <h2>Couches</h2>
+      <div class="lay" id="layers"></div>
+      <div class="row" style="margin-top:10px">
+        <input type="search" id="q" placeholder="Chercher une plaque, une rue…" aria-label="Chercher une plaque">
+        <select id="theme" aria-label="Thème des plaques"><option value="">Tous les thèmes</option></select>
+      </div>
+      <div class="row" style="margin-top:8px"><select id="siecle" aria-label="Siècle"><option value="">Tous les siècles</option></select><span class="note" id="pcount"></span></div>
+    </div>
+
+    <div class="card det" id="detail"><h2>Détail</h2><p class="hint">Touchez un point de la carte pour le lire ici.</p></div>
+
+    <div class="card">
+      <h2>Parcours</h2>
+      <div class="row"><button class="btn" id="rmode">✎ Tracer</button><button class="btn sm" id="ropt" disabled>Ordre optimal</button><button class="btn sm" id="rclear" disabled>Effacer</button></div>
+      <p class="hint" id="rhint" style="margin-top:8px">Activez « Tracer », puis touchez des points ou un endroit libre de la carte.</p>
+      <ol class="stops" id="stops"></ol>
+      <div class="kpi" id="kpi" hidden>
+        <div><b id="k-d">–</b><span>à vol d’oiseau</span></div>
+        <div><b id="k-w">–</b><span>marche estimée</span></div>
+        <div><b id="k-f">–</b><span>fontaines à ≤ 100 m</span></div>
+        <div><b id="k-p">–</b><span>plaques à ≤ 100 m</span></div>
+      </div>
+      <div class="row"><button class="btn sm" id="rcopy" disabled>Copier le résumé</button><button class="btn sm" id="rsave" disabled hidden>Exporter GeoJSON</button></div>
+      <p class="note" style="margin-top:8px">Distances calculées en ligne droite entre les arrêts (le fond de carte ne comprend pas le réseau de rues) ; marche estimée = ×1,3 à 4,5 km/h. À vérifier sur le terrain.</p>
+    </div>
+
+    <p class="note">Sources : Ville de Paris, Open Data (fontaines à boire, plaques commémoratives, îlots de fraîcheur, arrondissements). Données telles que publiées ; les fontaines décoratives (ex. fontaine Cuvier) n’y figurent pas.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const LAT0=48.845,LON0=2.35,KY=110574,KX=111320*Math.cos(LAT0*Math.PI/180);
+const P=(lon,lat)=>[(lon-LON0)*KX,-(lat-LAT0)*KY];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const svg=$('map');
+let D=null,items=[],view={x:0,y:0,w:1,h:1},home=null;
+const layers={coverage:false,rues:true,bati:true,green:true,fountain:true,equip:true,plaque:true};
+let route=[],routeMode=false,sel=null;
+const LS='atlas5e-route';
+
+fetch('data5.json').then(r=>r.json()).then(init).catch(()=>{$('detail').innerHTML='<h2>Détail</h2><p class="hint">Données indisponibles.</p>'});
+
+function init(d){
+  D=d;
+  D.frontiere=D.frontiere.map(p=>P(p[0],p[1]));
+  D.rues.forEach(r=>{r.pr=r.c.map(p=>P(p[0],p[1]))});
+  D.bati=D.bati.map(r=>r.map(p=>P(p[0],p[1])));
+  D.espaces_verts.forEach(e=>{e.xy=P(e.lon,e.lat);e.pr=e.rings.map(r=>r.map(p=>P(p[0],p[1])))});
+  D.fontaines.forEach(f=>{f.xy=P(f.lon,f.lat);items.push({k:'f',o:f,xy:f.xy,name:'Fontaine à boire — '+(f.voie||''),sub:f.type})});
+  D.equipements.forEach(e=>{e.xy=P(e.lon,e.lat);items.push({k:'e',o:e,xy:e.xy,name:e.nom,sub:e.type})});
+  D.plaques.forEach(p=>{p.xy=P(p.lon,p.lat);items.push({k:'p',o:p,xy:p.xy,name:p.titre||'Plaque',sub:p.adr})});
+  buildUI();
+  const xs=D.frontiere.map(p=>p[0]),ys=D.frontiere.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  home={x:x0-120,y:y0-120,w:x1-x0+240,h:y1-y0+240};
+  try{const s=JSON.parse(localStorage.getItem(LS)||'[]');route=s.map(restore).filter(Boolean)}catch(e){route=[]}
+  fit();draw();drawRoute();
+  window.addEventListener('resize',()=>{fit();draw()});
+}
+function restore(s){
+  if(s.free)return{free:true,xy:P(s.lon,s.lat),name:'Point libre'};
+  const it=items.find(i=>i.k===s.k&&i.o.id===s.id&&(s.k!=='e'||i.o.nom===s.nom));
+  return it||null;
+}
+function fit(){
+  const r=svg.getBoundingClientRect();if(!r.width)return;
+  const a=r.width/r.height;let w=home.w,h=home.h;
+  if(w/h<a)w=h*a;else h=w/a;
+  if(!view.fitted){view={x:home.x+home.w/2-w/2,y:home.y+home.h/2-h/2,w,h,fitted:true}}
+  else{view.h=view.w/a}
+}
+function setView(){svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`)}
+function pxm(){return view.w/(svg.getBoundingClientRect().width||1)}
+
+function buildUI(){
+  const nf=D.fontaines.length,nfw=D.fontaines.filter(f=>f.dispo).length;
+  const defs=[
+   ['fountain','f','Fontaines à boire',nfw+' / '+nf],
+   ['equip','e','Lieux frais & baignade',D.equipements.length],
+   ['plaque','p','Plaques commémoratives',D.plaques.length],
+   ['green','g','Espaces verts',D.espaces_verts.length],
+   ['rues','r','Rues (noms au zoom)',''],
+   ['bati','b','Bâti protégé (PLU)',D.bati.length],
+   ['coverage','c','Zone à 250 m d’une fontaine','']
+  ];
+  $('layers').innerHTML=defs.map(d=>`<label><input type="checkbox" data-l="${d[0]}" ${layers[d[0]]?'checked':''}><span class="sw ${d[1]}"></span>${d[2]}<span class="n">${d[3]}</span></label>`).join('')+
+   `<label style="color:var(--muted);font-size:13px"><span class="sw fx"></span>contour = hors service</label>`;
+  $('layers').addEventListener('change',e=>{const l=e.target.dataset.l;if(l){layers[l]=e.target.checked;draw()}});
+  const th=[...new Set(D.plaques.map(p=>p.objet).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  $('theme').innerHTML+=th.map(t=>`<option>${esc(t)}</option>`).join('');
+  const sc=[...new Set(D.plaques.map(p=>p.siecle).filter(Boolean))].sort((a,b)=>parseInt(a)-parseInt(b));
+  $('siecle').innerHTML+=sc.map(t=>`<option value="${esc(t)}">${esc(t)}e siècle</option>`).join('');
+  ['q','theme','siecle'].forEach(i=>$(i).addEventListener('input',draw));
+}
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function plaqueOK(p){
+  const q=norm($('q').value.trim()),t=$('theme').value,s=$('siecle').value;
+  if(t&&p.objet!==t)return false;if(s&&p.siecle!==s)return false;
+  if(q&&!norm(p.titre+' '+p.adr+' '+p.texte).includes(q))return false;return true;
+}
+
+function draw(){
+  if(!D)return;setView();
+  const m=pxm(),o=[];
+  // boundary & Seine
+  const fr=D.frontiere,top=fr.reduce((b,p,i)=>p[1]<fr[b][1]?i:b,0);
+  o.push(`<path d="M${fr.map(p=>p[0].toFixed(0)+' '+p[1].toFixed(0)).join('L')}Z" fill="var(--bg)" stroke="var(--head)" stroke-width="${2*m}" stroke-dasharray="${8*m} ${5*m}" opacity=".9"/>`);
+  const sp=fr.slice(top).concat([fr[0]]);
+  o.push(`<path d="M${sp.map(p=>p[0].toFixed(0)+' '+p[1].toFixed(0)).join('L')}" fill="none" stroke="var(--water)" stroke-width="${10*m}" stroke-linecap="round" opacity=".7"/>`);
+  const a=fr[top],b=fr[0],ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+  const nx=Math.sin(ang*Math.PI/180),ny=-Math.cos(ang*Math.PI/180);
+  o.push(`<text class="seine" font-size="${17*m}" text-anchor="middle" transform="translate(${(mx+nx*70*m).toFixed(0)} ${(my+ny*70*m).toFixed(0)}) rotate(${ang.toFixed(1)})">La Seine</text>`);
+  // coverage
+  if(layers.coverage){
+    o.push('<g opacity=".55" fill="var(--tealsoft)" stroke="var(--teal)" stroke-width="'+1*m+'" stroke-dasharray="'+4*m+' '+3*m+'">'+D.fontaines.filter(f=>f.dispo).map(f=>`<circle cx="${f.xy[0].toFixed(0)}" cy="${f.xy[1].toFixed(0)}" r="250"/>`).join('')+'</g>');
+  }
+  if(layers.bati)o.push('<path d="'+D.bati.map(r=>'M'+r.map(p=>p[0].toFixed(0)+' '+p[1].toFixed(0)).join('L')+'Z').join('')+'" fill="var(--paper)" stroke="var(--muted)" stroke-width="'+0.6*m+'" opacity=".9"/>');
+  if(layers.rues){
+    o.push('<path d="'+D.rues.map(r=>'M'+r.pr.map(p=>p[0].toFixed(0)+' '+p[1].toFixed(0)).join('L')).join('')+'" fill="none" stroke="var(--muted)" stroke-width="'+1.6*m+'" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>');
+    if(m<0.9)D.rues.forEach(r=>{let L=0;for(let i=1;i<r.pr.length;i++)L+=dist(r.pr[i-1],r.pr[i]);if(L<110*m*1.4||!r.n)return;
+      const a=r.pr[0],b=r.pr[r.pr.length-1],mid=r.pr[Math.floor(r.pr.length/2)];let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+      o.push(`<text class="lbl" font-size="${10*m}" text-anchor="middle" transform="translate(${mid[0].toFixed(0)} ${mid[1].toFixed(0)}) rotate(${ang.toFixed(1)})">${esc(r.n.replace(/^(Rue|Avenue|Boulevard|Place|Quai|Impasse|Passage) /,m<0.5?'$& ':'$& '))}</text>`)})
+  }
+  // green
+  if(layers.green){
+    o.push('<g fill="var(--green)" stroke="var(--greenline)" stroke-width="'+1*m+'" opacity=".92">'+D.espaces_verts.map(e=>`<path d="${e.pr.map(r=>'M'+r.map(p=>p[0].toFixed(0)+' '+p[1].toFixed(0)).join('L')+'Z').join('')}" fill-rule="evenodd"/>`).join('')+'</g>');
+    if(m<2.2)o.push(D.espaces_verts.filter(e=>/jardin|arènes|arenes|parc|square/i.test(e.nom)&&(m<1.2||/plantes|luxembourg|arènes|arenes|monge/i.test(e.nom))).map(e=>`<text class="lbl" x="${e.xy[0].toFixed(0)}" y="${e.xy[1].toFixed(0)}" text-anchor="middle" font-size="${11*m}">${esc(e.nom)}</text>`).join(''));
+  }
+  // route line
+  if(route.length>1)o.push(`<path d="M${route.map(r=>r.xy[0].toFixed(0)+' '+r.xy[1].toFixed(0)).join('L')}" fill="none" stroke="var(--route)" stroke-width="${4*m}" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${10*m} ${6*m}"/>`);
+  // equipments
+  if(layers.equip)items.forEach((it,i)=>{if(it.k!=='e')return;const s=7*m;
+    o.push(`<rect class="mk" data-i="${i}" x="${(it.xy[0]-s).toFixed(1)}" y="${(it.xy[1]-s).toFixed(1)}" width="${2*s}" height="${2*s}" rx="${2*m}" fill="var(--surface)" stroke="var(--teal)" stroke-width="${2*m}"/>`)});
+  // plaques
+  if(layers.plaque){let n=0;items.forEach((it,i)=>{if(it.k!=='p')return;if(!plaqueOK(it.o))return;n++;const s=6*m,[x,y]=it.xy;
+    o.push(`<path class="mk" data-i="${i}" d="M${x.toFixed(1)} ${(y-s).toFixed(1)}L${(x+s).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y+s).toFixed(1)}L${(x-s).toFixed(1)} ${y.toFixed(1)}Z" fill="var(--ochre)" stroke="var(--bg)" stroke-width="${1*m}"/>`)});
+    $('pcount').textContent=n+' affichée'+(n>1?'s':'')}
+  else $('pcount').textContent='';
+  // fountains
+  if(layers.fountain)items.forEach((it,i)=>{if(it.k!=='f')return;const s=8*m,[x,y]=it.xy;
+    o.push(it.o.dispo?`<circle class="mk" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s}" fill="var(--teal)" stroke="var(--bg)" stroke-width="${1.5*m}"/>`:`<circle class="mk" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s}" fill="var(--bg)" stroke="var(--teal)" stroke-width="${2.5*m}" stroke-dasharray="${3*m} ${2*m}"/>`)});
+  // selection & route markers
+  if(sel!=null){const it=items[sel];if(it)o.push(`<circle cx="${it.xy[0].toFixed(1)}" cy="${it.xy[1].toFixed(1)}" r="${15*m}" fill="none" stroke="var(--head)" stroke-width="${2*m}"/>`)}
+  route.forEach((r,i)=>{const [x,y]=r.xy,s=10*m;
+    o.push(`<g pointer-events="none"><circle cx="${x.toFixed(1)}" cy="${(y-s*1.7).toFixed(1)}" r="${s}" fill="var(--route)"/><text x="${x.toFixed(1)}" y="${(y-s*1.7+s*.38).toFixed(1)}" text-anchor="middle" font-size="${s*1.1}" font-weight="600" fill="#fff">${i+1}</text></g>`)});
+  svg.innerHTML=o.join('');
+  const km=m*80/1000,nice=[0.1,0.2,0.25,0.5,1,2].reduce((p,c)=>Math.abs(c-km)<Math.abs(p-km)?c:p);
+  $('scale').textContent=`${(nice*1000/m).toFixed(0)} px ≈ ${nice*1000} m`;
+}
+
+// ---------- interactions
+let ptrs=new Map(),drag=null,moved=false,pinch0=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+  if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0={d:Math.hypot(a.x-b.x,a.y-b.y),w:view.w,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2&&pinch0){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(pinch0.cx,pinch0.cy,pinch0.w/(d/pinch0.d)/view.w,true);moved=true;return}
+  if(drag&&ptrs.size===1){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5){moved=true;svg.classList.add('drag')}
+    if(moved){const m=pxm();view.x=drag.vx-dx*m;view.y=drag.vy-dy*m;draw()}}});
+svg.addEventListener('pointerup',e=>{const was=ptrs.size===1&&!moved;ptrs.delete(e.pointerId);svg.classList.remove('drag');if(ptrs.size<2)pinch0=null;
+  if(was){clickAt(e)}if(ptrs.size===0)drag=null});
+svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);drag=null;pinch0=null});
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY>0?1.2:1/1.2)},{passive:false});
+function zoomAt(cx,cy,f,abs){
+  const r=svg.getBoundingClientRect(),m=pxm();const wx=view.x+(cx-r.left)*m,wy=view.y+(cy-r.top)*m;
+  let nw=view.w*f;
+  nw=Math.max(300,Math.min(home.w*1.6,nw));const k=nw/view.w;
+  view.w=nw;view.h*=k;view.x=wx-(cx-r.left)*(nw/r.width);view.y=wy-(cy-r.top)*(view.h/r.height);draw()}
+$('zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1/1.5)};
+$('zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1.5)};
+$('zhome').onclick=()=>{view.fitted=false;fit();draw()};
+
+function clickAt(e){
+  const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest&&el.closest('.mk');
+  if(t){const i=+t.dataset.i;sel=i;showDetail(items[i]);if(routeMode)addStop(items[i]);draw();return}
+  if(routeMode){const r=svg.getBoundingClientRect(),m=pxm();addStop({free:true,xy:[view.x+(e.clientX-r.left)*m,view.y+(e.clientY-r.top)*m],name:'Point libre'});draw()}
+}
+
+function showDetail(it){
+  const el=$('detail'),o=it.o;let h='<h2>Détail</h2>';
+  if(it.k==='p'){
+    h+=`<h3>${esc(o.titre||'Plaque commémorative')}</h3><p class="m">${esc(o.adr)}${o.siecle?' · '+esc(o.siecle)+'e siècle':''}</p>`;
+    if(o.texte)h+=`<blockquote>${esc(o.texte)}</blockquote>`;
+    if(o.objet)h+=`<span class="tag">${esc(o.objet)}</span>`;if(o.periode)h+=`<span class="tag">${esc(o.periode)}</span>`;
+    const f=nearestFountain(it.xy);if(f)h+=`<p class="m" style="margin-top:6px">Fontaine à boire la plus proche : ${esc(f.o.voie)} (≈ ${Math.round(f.d)} m)</p>`;
+  }else if(it.k==='f'){
+    h+=`<h3>${esc(o.type)}</h3><p class="m">${esc((o.num?o.num+' ':'')+(o.voie||''))}</p><span class="tag">${o.dispo?'En service':'Hors service'}</span>`;
+    if(o.modele)h+=`<span class="tag">${esc(o.modele)}</span>`;if(o.motif)h+=`<span class="tag">${esc(o.motif)}</span>`;
+    const n=D.plaques.filter(p=>dist(p.xy,it.xy)<=150).length;h+=`<p class="m" style="margin-top:6px">${n} plaque${n>1?'s':''} à moins de 150 m.</p>`;
+  }else{
+    h+=`<h3>${esc(o.nom)}</h3><p class="m">${esc(o.type)} · ${esc(o.adr||'')}</p>${o.payant?'<span class="tag">Payant</span>':'<span class="tag">Accès libre ou gratuit</span>'}<p class="note">Horaires non inclus : à vérifier avant de s’y arrêter.</p>`;
+  }
+  h+=`<div class="row" style="margin-top:8px"><button class="btn sm" id="dadd">+ Ajouter au parcours</button></div>`;
+  el.innerHTML=h;$('dadd').onclick=()=>{addStop(it);draw()};
+}
+function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
+function nearestFountain(xy){let b=null;D.fontaines.forEach(f=>{if(!f.dispo)return;const d=dist(f.xy,xy);if(!b||d<b.d)b={o:f,d}});return b}
+
+// ---------- route
+function addStop(it){
+  if(!it.free&&route.includes(it))return;
+  route.push(it);drawRoute();
+}
+function rkey(r){return r.free?{free:true,lat:LAT0-r.xy[1]/KY,lon:LON0+r.xy[0]/KX}:{k:r.k,id:r.o.id,nom:r.o.nom}}
+function drawRoute(){
+  $('stops').innerHTML=route.map((r,i)=>`<li><span class="i">${i+1}</span><span class="t">${esc(r.free?'Point libre':r.name)}</span><button data-a="u" data-i="${i}" aria-label="Monter">↑</button><button data-a="d" data-i="${i}" aria-label="Descendre">↓</button><button data-a="x" data-i="${i}" aria-label="Retirer">✕</button></li>`).join('');
+  const n=route.length;
+  $('ropt').disabled=n<3;$('rclear').disabled=n<1;$('rcopy').disabled=n<2;$('rsave').disabled=n<2;
+  $('kpi').hidden=n<2;
+  if(n>=2){
+    let d=0;for(let i=1;i<n;i++)d+=dist(route[i-1].xy,route[i].xy);
+    const w=d*1.3;$('k-d').textContent=d<1000?Math.round(d)+' m':(d/1000).toFixed(2).replace('.',',')+' km';
+    $('k-w').textContent=Math.max(1,Math.round(w/75))+' min';
+    const near=arr=>arr.filter(o=>{for(let i=1;i<n;i++)if(segDist(o.xy,route[i-1].xy,route[i].xy)<=100)return true;return false}).length;
+    $('k-f').textContent=near(D.fontaines.filter(f=>f.dispo));$('k-p').textContent=near(D.plaques);
+  }
+  try{localStorage.setItem(LS,JSON.stringify(route.map(rkey)))}catch(e){}
+  draw();
+}
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+$('stops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=b.dataset.a;
+  if(a==='x')route.splice(i,1);else if(a==='u'&&i>0)[route[i-1],route[i]]=[route[i],route[i-1]];else if(a==='d'&&i<route.length-1)[route[i+1],route[i]]=[route[i],route[i+1]];
+  drawRoute()});
+$('rmode').onclick=()=>{routeMode=!routeMode;$('rmode').classList.toggle('on',routeMode);$('rmode').textContent=routeMode?'✎ Tracé en cours':'✎ Tracer';svg.classList.toggle('route',routeMode);
+  $('rhint').textContent=routeMode?'Touchez des fontaines, plaques ou lieux, ou un endroit libre : chaque touche ajoute un arrêt.':'Activez « Tracer », puis touchez des points ou un endroit libre de la carte.'};
+$('rclear').onclick=()=>{route=[];drawRoute()};
+$('ropt').onclick=()=>{ // plus proche voisin depuis le premier arrêt
+  const rest=route.slice(1),out=[route[0]];
+  while(rest.length){const l=out[out.length-1];let bi=0,bd=1e9;rest.forEach((r,i)=>{const d=dist(l.xy,r.xy);if(d<bd){bd=d;bi=i}});out.push(rest.splice(bi,1)[0])}
+  route=out;drawRoute()};
+function summary(){
+  const n=route.length;let d=0;for(let i=1;i<n;i++)d+=dist(route[i-1].xy,route[i].xy);
+  return 'Parcours — Fraîcheur et mémoire du 5e\n'+route.map((r,i)=>`${i+1}. ${r.free?'Point libre':r.name}${r.sub?' ('+r.sub+')':''}`).join('\n')+`\nDistance à vol d’oiseau : ${Math.round(d)} m (marche ≈ ${Math.round(d*1.3/75)} min)\nFontaines à ≤100 m : ${$('k-f').textContent} · plaques à ≤100 m : ${$('k-p').textContent}`}
+$('rcopy').onclick=async()=>{const t=summary();try{await navigator.clipboard.writeText(t);$('rcopy').textContent='Copié ✓'}catch(e){$('rcopy').textContent='Copie impossible'}setTimeout(()=>$('rcopy').textContent='Copier le résumé',1800)};
+function geojson(){
+  const co=route.map(r=>[+(LON0+r.xy[0]/KX).toFixed(6),+(LAT0-r.xy[1]/KY).toFixed(6)]);
+  return JSON.stringify({type:'FeatureCollection',features:[{type:'Feature',properties:{name:'Parcours Fraîcheur et mémoire'},geometry:{type:'LineString',coordinates:co}},...route.map((r,i)=>({type:'Feature',properties:{ordre:i+1,nom:r.free?'Point libre':r.name,type:r.k||'libre'},geometry:{type:'Point',coordinates:co[i]}}))]},null,1)}
+$('rsave').hidden=false;$('rsave').onclick=()=>{const u=URL.createObjectURL(new Blob([geojson()],{type:'application/geo+json'}));const l=document.createElement('a');l.href=u;l.download='parcours-5e.geojson';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+if(false&&window.claude&&claude.use)claude.use('downloads').then(dl=>{if(!dl)return;$('rsave').hidden=false;
+  $('rsave').onclick=()=>dl.save({filename:'parcours-5e.geojson.json',data:geojson()}).catch(()=>{})}).catch(()=>{});
+})();
+</script>
+
+</body>
+</html>
